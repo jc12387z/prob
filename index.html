@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ultimate Fortnite Sandbox Master Build</title>
+
+<style>
+body {
+ margin: 0;
+ overflow: hidden;
+ background: #0b0b16;
+ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+ user-select: none;
+}
+
+#hud {
+ position: absolute;
+ top: 15px;
+ left: 15px;
+ color: white;
+ z-index: 20;
+ font-size: 13px;
+ text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+ background: rgba(10, 10, 25, 0.8);
+ padding: 15px;
+ border-radius: 12px;
+ border: 2px solid rgba(0, 204, 255, 0.4);
+ pointer-events: none;
+ min-width: 240px;
+ backdrop-filter: blur(6px);
+}
+
+.stat-container {
+ display: flex;
+ flex-direction: column;
+ gap: 4px;
+ margin-bottom: 8px;
+}
+
+.stat {
+ font-size: 22px;
+ font-weight: 900;
+ letter-spacing: 1px;
+}
+
+#mode-display {
+ margin-top: 8px;
+ color: #ffaa00;
+ font-weight: bold;
+ font-size: 15px;
+ text-transform: uppercase;
+}
+
+/* --- FORTNITE CROSSHAIR --- */
+#crosshair-container {
+ position: absolute;
+ left: 50%;
+ top: 50%;
+ transform: translate(-50%, -50%);
+ width: 100px;
+ height: 100px;
+ z-index: 20;
+ pointer-events: none;
+ display: flex;
+ justify-content: center;
+ align-items: center;
+}
+.crosshair-dot { width: 4px; height: 4px; background: white; border-radius: 50%; position: absolute; }
+.crosshair-line { position: absolute; background: white; box-shadow: 0 0 2px black; }
+.crosshair-top { width: 2px; height: 10px; }
+.crosshair-bottom { width: 2px; height: 10px; }
+.crosshair-left { width: 10px; height: 2px; }
+.crosshair-right { width: 10px; height: 2px; }
+
+/* --- DYNAMIC SCOPE OVERLAYS --- */
+#sniper-scope {
+ position: absolute;
+ top: 0; left: 0; width: 100vw; height: 100vh;
+ background: radial-gradient(circle, transparent 30%, rgba(0,0,0,0.95) 60%);
+ z-index: 22;
+ display: none;
+ pointer-events: none;
+ justify-content: center;
+ align-items: center;
+}
+.scope-ring {
+ width: 450px; height: 450px;
+ border: 3px solid rgba(255, 0, 50, 0.6);
+ border-radius: 50%;
+ position: absolute;
+ box-shadow: 0 0 20px rgba(255, 0, 50, 0.2);
+}
+.scope-cross-h { width: 450px; height: 2px; background: rgba(255, 0, 50, 0.7); position: absolute; }
+.scope-cross-v { width: 2px; height: 450px; background: rgba(255, 0, 50, 0.7); position: absolute; }
+.scope-center-dot { width: 6px; height: 6px; background: #ff0033; border-radius: 50%; position: absolute; box-shadow: 0 0 8px #ff0033;}
+
+#ar-scope {
+ position: absolute;
+ top: 50%; left: 50%;
+ transform: translate(-50%, -50%);
+ z-index: 22;
+ display: none;
+ pointer-events: none;
+ justify-content: center;
+ align-items: center;
+}
+.holo-ring {
+ width: 80px; height: 80px;
+ border: 2px dashed rgba(255, 50, 50, 0.8);
+ border-radius: 50%;
+ position: absolute;
+ animation: spinHolo 20s linear infinite;
+}
+@keyframes spinHolo { 100% { transform: rotate(360deg); } }
+.holo-dot { width: 4px; height: 4px; background: rgba(255, 50, 50, 0.9); border-radius: 50%; position: absolute; box-shadow: 0 0 6px #ff3333; }
+
+/* --- INVENTORY HOTBAR --- */
+#inventory-hotbar {
+ position: absolute;
+ bottom: 20px;
+ right: 20px;
+ display: flex;
+ gap: 8px;
+ background: rgba(15, 15, 30, 0.7);
+ padding: 8px;
+ border-radius: 12px;
+ border: 2px solid rgba(255, 255, 255, 0.2);
+ backdrop-filter: blur(8px);
+ z-index: 25;
+ pointer-events: none;
+}
+.inventory-slot {
+ width: 65px;
+ height: 65px;
+ background: linear-gradient(135deg, #2c304d, #12131c);
+ border: 2px solid #434969;
+ border-radius: 8px;
+ position: relative;
+ display: flex;
+ flex-direction: column;
+ align-items: center;
+ justify-content: center;
+ color: white;
+ font-weight: bold;
+}
+.inventory-slot.active {
+ border-color: #ffd700;
+ background: linear-gradient(135deg, #ffaa00, #733d00);
+ box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+ transform: scale(1.05);
+}
+.slot-key { position: absolute; top: 2px; left: 5px; font-size: 10px; color: rgba(255, 255, 255, 0.6); }
+.slot-icon { font-size: 18px; }
+.slot-label { font-size: 8px; text-transform: uppercase; text-align: center; }
+.slot-count { position: absolute; bottom: 2px; right: 5px; font-size: 11px; color: #00ffcc; font-weight: 900; }
+
+#progress-container {
+ position: absolute;
+ bottom: 110px;
+ right: 20px;
+ width: 180px;
+ background: rgba(0, 0, 0, 0.6);
+ border: 2px solid #fff;
+ border-radius: 4px;
+ height: 12px;
+ display: none;
+ overflow: hidden;
+ z-index: 25;
+}
+#progress-bar { width: 0%; height: 100%; background: #00ffcc; }
+
+#gameover-screen {
+ position: absolute;
+ top: 0; left: 0; width: 100vw; height: 100vh;
+ background: rgba(15, 5, 25, 0.85);
+ display: none;
+ flex-direction: column;
+ justify-content: center;
+ align-items: center;
+ color: white;
+ z-index: 30;
+ backdrop-filter: blur(8px);
+}
+
+/* --- SETTINGS MODAL --- */
+#settings-menu {
+ position: absolute;
+ top: 50%; left: 50%;
+ transform: translate(-50%, -50%);
+ background: rgba(10, 10, 25, 0.98);
+ border: 3px solid #00ccff;
+ border-radius: 16px;
+ padding: 20px 30px;
+ color: white;
+ z-index: 40;
+ display: none;
+ min-width: 350px;
+ max-height: 85vh;
+ overflow-y: auto;
+ box-shadow: 0 0 30px rgba(0, 204, 255, 0.5);
+}
+#settings-menu h2 { color: #00ccff; text-align: center; margin-top: 0; text-transform: uppercase; }
+.bind-row { display: flex; justify-content: space-between; align-items: center; margin: 10px 0; }
+.bind-btn {
+ background: #1b1e2e; color: white; border: 1px solid #444b6e;
+ padding: 6px 12px; border-radius: 6px; cursor: pointer;
+ min-width: 90px; text-align: center; font-weight: bold; text-transform: uppercase;
+}
+.bind-btn.waiting { background: #00ccff; color: black; }
+</style>
+</head>
+<body>
+
+<div id="hud">
+ <div class="stat-container">
+  <div id="hp-display" class="stat" style="color: #ff3366;">HP: 100</div>
+  <div id="shield-display" class="stat" style="color: #00ccff;">SHIELD: 0</div>
+ </div>
+ <div id="score-display" class="stat" style="color: #ffcc00;">SCORE: 0</div>
+ <div id="mode-display">Mode: Weapon</div>
+ <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 8px 0;">
+ <div><span class="key-lbl" data-action="forward">W</span>/<span class="key-lbl" data-action="left">A</span>/<span class="key-lbl" data-action="backward">S</span>/<span class="key-lbl" data-action="right">D</span> = Move</div>
+ <div><span class="key-lbl" data-action="jump">Space</span> = Jump | <span class="key-lbl" data-action="crouch">F</span> = Crouch</div>
+ <div><span class="key-lbl" data-action="pickaxe">Q</span> = Equip Pickaxe</div>
+ <div>Builds: <span class="key-lbl" data-action="b_wall">Z</span>=Wall, <span class="key-lbl" data-action="b_floor">X</span>=Floor, <span class="key-lbl" data-action="b_cone">C</span>=Cone, <span class="key-lbl" data-action="b_stair">V</span>=Stair</div>
+ <div style="margin-top: 5px; color: #ff4d4d; font-weight: bold;">Press 'P' = Settings Menu</div>
+</div>
+
+<div id="crosshair-container">
+ <div class="crosshair-dot"></div>
+ <div id="ch-top" class="crosshair-line crosshair-top"></div>
+ <div id="ch-bottom" class="crosshair-line crosshair-bottom"></div>
+ <div id="ch-left" class="crosshair-line crosshair-left"></div>
+ <div id="ch-right" class="crosshair-line crosshair-right"></div>
+</div>
+
+<div id="sniper-scope">
+ <div class="scope-ring"></div>
+ <div class="scope-cross-h"></div>
+ <div class="scope-cross-v"></div>
+ <div class="scope-center-dot"></div>
+</div>
+
+<div id="ar-scope">
+ <div class="holo-ring"></div>
+ <div class="holo-dot"></div>
+</div>
+
+<div id="progress-container"><div id="progress-bar"></div></div>
+
+<div id="inventory-hotbar">
+ <div id="slot-pickaxe" class="inventory-slot">
+  <span class="slot-key" id="hotbar-key-pickaxe">Q</span><span class="slot-icon">⛏️</span><span class="slot-label">Pickaxe</span>
+ </div>
+ <div id="slot-ar" class="inventory-slot active">
+  <span class="slot-key">1</span><span class="slot-icon">🔫</span><span class="slot-label">AR</span>
+ </div>
+ <div id="slot-shotgun" class="inventory-slot">
+  <span class="slot-key">2</span><span class="slot-icon">💥</span><span class="slot-label">Shotgun</span>
+ </div>
+ <div id="slot-sniper" class="inventory-slot">
+  <span class="slot-key">3</span><span class="slot-icon">🔭</span><span class="slot-label">Sniper</span>
+ </div>
+ <div id="slot-medkit" class="inventory-slot">
+  <span class="slot-key">4</span><span class="slot-icon">❤️</span><span class="slot-label">Medkit</span><span id="cnt-medkit" class="slot-count">3</span>
+ </div>
+ <div id="slot-shield" class="inventory-slot">
+  <span class="slot-key">5</span><span class="slot-icon">🧪</span><span class="slot-label">Pot</span><span id="cnt-shield" class="slot-count">2</span>
+ </div>
+</div>
+
+<div id="gameover-screen">
+ <h1 style="color:#ff3366; font-size:64px; font-weight:900; margin:0;">DEFEATED</h1>
+ <p style="font-size:20px;">Click anywhere to re-deploy</p>
+</div>
+
+<div id="settings-menu">
+ <h2>Control Remaps</h2>
+ <div class="bind-row"><span>Forward</span><button class="bind-btn" data-action="forward">W</button></div>
+ <div class="bind-row"><span>Backward</span><button class="bind-btn" data-action="backward">S</button></div>
+ <div class="bind-row"><span>Left</span><button class="bind-btn" data-action="left">A</button></div>
+ <div class="bind-row"><span>Right</span><button class="bind-btn" data-action="right">D</button></div>
+ <div class="bind-row"><span>Sprint</span><button class="bind-btn" data-action="sprint">Shift</button></div>
+ <div class="bind-row"><span>Jump</span><button class="bind-btn" data-action="jump">Space</button></div>
+ <div class="bind-row"><span>Crouch</span><button class="bind-btn" data-action="crouch">F</button></div>
+ <div class="bind-row"><span>Pickaxe</span><button class="bind-btn" data-action="pickaxe">Q</button></div>
+ <div class="bind-row"><span>Wall</span><button class="bind-btn" data-action="b_wall">Z</button></div>
+ <div class="bind-row"><span>Floor</span><button class="bind-btn" data-action="b_floor">X</button></div>
+ <div class="bind-row"><span>Cone</span><button class="bind-btn" data-action="b_cone">C</button></div>
+ <div class="bind-row"><span>Stair</span><button class="bind-btn" data-action="b_stair">V</button></div>
+ <div style="text-align:center; font-size:11px; margin-top:15px; color:#666;">Press 'P' to Close & Save</div>
+</div>
+
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160/build/three.module.js";
+
+// --- STATE MANAGEMENT ---
+let gameState = {
+ hp: 100, shield: 0, score: 0,
+ currentSlot: "ar", 
+ activeBuildMode: null, 
+ aiming: false, isGameOver: false, isSettingsOpen: false
+};
+
+let inventoryCounts = { medkit: 3, shield: 2 };
+let keybinds = {
+ forward: "w", backward: "s", left: "a", right: "d", sprint: "shift",
+ jump: "space", crouch: "f", pickaxe: "q",
+ b_wall: "z", b_floor: "x", b_cone: "c", b_stair: "v"
+};
+
+let waitingForBindAction = null;
+let keys = {};
+const bullets = [];
+const targets = [];
+const placedStructures = [];
+
+// Physics Systems
+let playerVelocityY = 0;
+const GRAVITY = 0.013;
+const JUMP_FORCE = 0.31;
+let isGrounded = true;
+let currentCrouchHeightScale = 1.0;
+const PLAYER_RADIUS = 0.6; 
+
+// Action animation timers
+let isHealing = false, healTimer = 0, healDuration = 90;
+let pickaxeSwinging = false, pickaxeSwingTimer = 0;
+let crosshairSpread = 12;
+
+const GRID_SIZE = 5;
+
+// --- INITIALIZE SCENE ---
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8bc9f7);
+scene.fog = new THREE.FogExp2(0x8bc9f7, 0.012);
+
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+const light = new THREE.DirectionalLight(0xffffff, 1.3);
+light.position.set(40, 100, 20);
+light.castShadow = true;
+light.shadow.mapSize.width = 2048;
+light.shadow.mapSize.height = 2048;
+scene.add(light);
+scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+
+// --- PROCEDURAL TERRAIN GENERATOR ---
+function getTerrainHeight(x, z) {
+ const hill1 = Math.sin(x * 0.02) * Math.cos(z * 0.02) * 5.0;
+ const hill2 = Math.sin(x * 0.05) * 1.5;
+ const valley = Math.cos(z * 0.01) * 2.0;
+ return hill1 + hill2 + valley;
+}
+
+const mapSize = 500;
+const terrainGeo = new THREE.PlaneGeometry(mapSize, mapSize, 120, 120);
+terrainGeo.rotateX(-Math.PI / 2);
+
+const posAttr = terrainGeo.attributes.position;
+for (let i = 0; i < posAttr.count; i++) {
+ const vx = posAttr.getX(i);
+ const vz = posAttr.getZ(i);
+ posAttr.setY(i, getTerrainHeight(vx, vz));
+}
+terrainGeo.computeVertexNormals();
+
+const groundMat = new THREE.MeshStandardMaterial({color: 0x5da443, roughness: 0.9, metalness: 0.05});
+const terrainMesh = new THREE.Mesh(terrainGeo, groundMat);
+terrainMesh.receiveShadow = true;
+scene.add(terrainMesh);
+
+const blackOutlineMaterial = new THREE.MeshBasicMaterial({color:0x000000, side:THREE.BackSide});
+
+// --- BUILD GEOMETRY TEMPLATES ---
+const matBuild = new THREE.MeshStandardMaterial({color: 0x82b5ff, roughness: 0.3, transparent: true, opacity: 0.85});
+const matPreview = new THREE.MeshBasicMaterial({color: 0x00aaff, transparent: true, opacity: 0.4, wireframe: false});
+
+const geoWall = new THREE.BoxGeometry(GRID_SIZE, GRID_SIZE, 0.25);
+const geoFloor = new THREE.BoxGeometry(GRID_SIZE, 0.25, GRID_SIZE);
+const geoCone = new THREE.ConeGeometry(GRID_SIZE * 0.7, GRID_SIZE * 0.6, 4);
+geoCone.rotateY(Math.PI/4);
+
+function createStairGeometry(material) {
+ const group = new THREE.Group();
+ const steps = 10;
+ for (let i = 0; i < steps; i++) {
+  const step = new THREE.Mesh(new THREE.BoxGeometry(GRID_SIZE, GRID_SIZE/steps, GRID_SIZE/steps), material);
+  step.position.set(0, (i * (GRID_SIZE/steps)) - GRID_SIZE/2 + (GRID_SIZE/steps)/2, (i * (GRID_SIZE/steps)) - GRID_SIZE/2 + (GRID_SIZE/steps)/2);
+  group.add(step);
+ }
+ return group;
+}
+
+const previewMesh = new THREE.Mesh(geoWall, matPreview);
+previewMesh.visible = false;
+scene.add(previewMesh);
+
+// --- CHARACTER & SKIN GENERATOR ---
+function createCharacterMesh(isDefaultSkinBot = false) {
+ const group = new THREE.Group();
+ 
+ const matSkin = new THREE.MeshStandardMaterial({color: isDefaultSkinBot ? 0xffd1b3 : 0xfa7713, roughness:0.8}); 
+ const matTorso = new THREE.MeshStandardMaterial({color: isDefaultSkinBot ? 0x2d4a22 : 0x1f8080, roughness:0.7}); 
+ const matLegs = new THREE.MeshStandardMaterial({color: isDefaultSkinBot ? 0x6e503b : 0x1f8080, roughness:0.8});  
+ const matBoots = new THREE.MeshStandardMaterial({color: 0x1a1a1a, roughness:0.9});
+ const matHair = new THREE.MeshStandardMaterial({color: 0xde9e31, roughness:0.6}); 
+ const matYellowDetail = new THREE.MeshStandardMaterial({color: 0xffcc00, roughness:0.5}); 
+
+ function addMesh(geo, mat, scale = 1.08) {
+  const m = new THREE.Mesh(geo, mat);
+  m.castShadow = true; m.receiveShadow = true;
+  const out = new THREE.Mesh(geo, blackOutlineMaterial);
+  out.scale.multiplyScalar(scale);
+  m.add(out);
+  return m;
+ }
+
+ const torsoHeight = 1.6;
+ const torso = addMesh(new THREE.CapsuleGeometry(0.55, torsoHeight, 8, 16), matTorso, 1.07);
+ torso.position.y = 1.5; group.add(torso);
+
+ if (isDefaultSkinBot) {
+  const strap = addMesh(new THREE.BoxGeometry(0.15, 1.8, 0.65), matYellowDetail, 1.05);
+  strap.position.set(0, 1.5, 0.05);
+  strap.rotation.z = 0.5;
+  group.add(strap);
+ }
+
+ const legG = new THREE.CylinderGeometry(0.13, 0.11, 1.4, 8);
+ const lLeg = addMesh(legG, matLegs); lLeg.position.set(-0.28, 0.7, 0); group.add(lLeg);
+ const rLeg = addMesh(legG, matLegs); rLeg.position.set(0.28, 0.7, 0); group.add(rLeg);
+
+ const bootG = new THREE.BoxGeometry(0.22, 0.25, 0.4);
+ const lBoot = addMesh(bootG, matBoots); lBoot.position.set(-0.28, 0.125, -0.05); group.add(lBoot);
+ const rBoot = addMesh(bootG, matBoots); rBoot.position.set(0.28, 0.125, -0.05); group.add(rBoot);
+
+ const armG = new THREE.CylinderGeometry(0.09, 0.09, 1.2, 8);
+ const lArm = addMesh(armG, matSkin); lArm.position.set(-0.72, 1.7, 0); lArm.rotation.z = 0.15; group.add(lArm);
+ const rArm = addMesh(armG, matSkin); rArm.position.set(0.72, 1.7, 0); rArm.rotation.z = -0.15; group.add(rArm);
+
+ if (isDefaultSkinBot) {
+  const lSleeve = addMesh(new THREE.CylinderGeometry(0.12, 0.12, 0.3, 8), matTorso);
+  lSleeve.position.set(-0.68, 1.9, 0); lSleeve.rotation.z = 0.15; group.add(lSleeve);
+  
+  const rSleeve = addMesh(new THREE.CylinderGeometry(0.12, 0.12, 0.3, 8), matTorso);
+  rSleeve.position.set(0.68, 1.9, 0); rSleeve.rotation.z = -0.15; group.add(rSleeve);
+
+  const armband = addMesh(new THREE.CylinderGeometry(0.11, 0.11, 0.15, 8), matYellowDetail);
+  armband.position.set(-0.71, 1.65, 0); armband.rotation.z = 0.15; group.add(armband);
+ }
+
+ const headGroup = new THREE.Group(); headGroup.position.y = 2.65;
+ const headMesh = addMesh(new THREE.SphereGeometry(isDefaultSkinBot ? 0.42 : 0.55, 32, 32), matSkin, 1.07); headGroup.add(headMesh);
+
+ const eyeM = addMesh(new THREE.SphereGeometry(0.07, 16, 16), new THREE.MeshBasicMaterial({color:0xffffff}));
+ eyeM.position.set(-0.16, 0.05, 0.35); headGroup.add(eyeM);
+ const eyeR = eyeM.clone(); eyeR.position.x = 0.16; headGroup.add(eyeR);
+
+ const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 8), new THREE.MeshBasicMaterial({color:0x000000}));
+ pupil.position.set(-0.16, 0.05, 0.41); headGroup.add(pupil);
+ const pupilR = pupil.clone(); pupilR.position.x = 0.16; headGroup.add(pupilR);
+
+ if (isDefaultSkinBot) {
+  const hair = addMesh(new THREE.SphereGeometry(0.44, 16, 16), matHair);
+  hair.position.y = 0.1; hair.scale.set(1, 0.9, 1.05);
+  headGroup.add(hair);
+  
+  const hairSwoop = addMesh(new THREE.BoxGeometry(0.26, 0.15, 0.2), matHair);
+  hairSwoop.position.set(0, 0.43, 0.2);
+  headGroup.add(hairSwoop);
+ } else {
+  const matHat = new THREE.MeshStandardMaterial({color: 0x543a25});
+  const hat = addMesh(new THREE.CylinderGeometry(0.45, 0.55, 0.12, 16), matHat); hat.position.y = 0.5; headGroup.add(hat);
+ }
+ 
+ group.add(headGroup);
+ return group;
+}
+
+const player = new THREE.Group();
+const visuals = createCharacterMesh(false); 
+visuals.name = "visuals"; 
+visuals.rotation.y = Math.PI; 
+player.add(visuals);
+
+const weaponPivot = new THREE.Group(); weaponPivot.position.set(0, 1.7, 0); player.add(weaponPivot);
+
+// Weapons
+const ar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.6), new THREE.MeshStandardMaterial({color: 0x222}));
+ar.rotation.x = Math.PI/2; ar.position.set(0.4, 0, -0.6); weaponPivot.add(ar);
+const shotgun = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.4), new THREE.MeshStandardMaterial({color: 0x422a1d}));
+shotgun.rotation.x = Math.PI/2; shotgun.position.set(0.4, 0, -0.6); shotgun.visible = false; weaponPivot.add(shotgun);
+const sniper = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.2), new THREE.MeshStandardMaterial({color: 0x1f301d}));
+sniper.rotation.x = Math.PI/2; sniper.position.set(0.4, 0, -0.9); sniper.visible = false; weaponPivot.add(sniper);
+
+// Custom Pickaxe Mesh Setup
+const pickaxeG = new THREE.Group();
+const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.4), new THREE.MeshStandardMaterial({color: 0x4a321a}));
+shaft.position.y = 0.4; pickaxeG.add(shaft);
+const head = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.1, 0.12), new THREE.MeshStandardMaterial({color: 0x999, metalness: 0.7}));
+head.position.y = 1.1; pickaxeG.add(head);
+pickaxeG.rotation.x = Math.PI/2.5; pickaxeG.position.set(0.4, -0.1, -0.6); pickaxeG.visible = false; weaponPivot.add(pickaxeG);
+
+// Props
+const medProp = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.35, 0.25), new THREE.MeshStandardMaterial({color: 0xff3333}));
+medProp.position.set(0.3, 0, -0.4); medProp.visible = false; weaponPivot.add(medProp);
+const shdProp = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.35), new THREE.MeshStandardMaterial({color: 0x0088ff}));
+shdProp.position.set(0.3, 0, -0.4); shdProp.visible = false; weaponPivot.add(shdProp);
+
+player.models = { pickaxe: pickaxeG, ar, shotgun, sniper, medkit: medProp, shield: shdProp };
+
+player.position.set(0, getTerrainHeight(0,0), 0);
+scene.add(player);
+
+// --- BOTS MANAGEMENT ---
+function spawnBot() {
+ if (gameState.isGameOver || gameState.isSettingsOpen) return;
+ const ang = Math.random() * Math.PI * 2;
+ const dist = 30 + Math.random() * 15;
+ const bx = player.position.x + Math.sin(ang)*dist;
+ const bz = player.position.z + Math.cos(ang)*dist;
+ const by = getTerrainHeight(bx, bz);
+ 
+ const bot = createCharacterMesh(true); 
+ bot.position.set(bx, by, bz);
+ bot.hp = 100; scene.add(bot); targets.push(bot);
+}
+setInterval(spawnBot, 3500);
+
+// --- INPUT LISTENERS ---
+document.body.addEventListener("click", (e) => {
+ if (gameState.isSettingsOpen && e.target.closest("#settings-menu")) return;
+ if (gameState.isGameOver) { restartGame(); return; }
+ document.body.requestPointerLock();
+});
+document.addEventListener("contextmenu", e => e.preventDefault());
+
+document.addEventListener("mousemove", e => {
+ if (document.pointerLockElement === document.body && !gameState.isGameOver && !gameState.isSettingsOpen) {
+  player.rotation.y -= e.movementX * 0.0022;
+ }
+});
+
+document.addEventListener("mousedown", e => {
+ if (document.pointerLockElement !== document.body || gameState.isGameOver || gameState.isSettingsOpen) return;
+ if (e.button === 0) {
+  if (gameState.activeBuildMode) {
+   executePlaceBuild();
+  } else if (gameState.currentSlot === "pickaxe") {
+   triggerPickaxeSwing();
+  } else if (["ar", "shotgun", "sniper"].includes(gameState.currentSlot)) {
+   fireWeapon();
+  } else {
+   triggerConsume();
+  }
+ }
+ if (e.button === 2 && ["ar", "shotgun", "sniper"].includes(gameState.currentSlot) && !gameState.activeBuildMode) {
+  gameState.aiming = true;
+  updateScopeVisibility();
+ }
+});
+
+document.addEventListener("mouseup", e => { 
+ if (e.button === 2) {
+  gameState.aiming = false;
+  updateScopeVisibility();
+ } 
+});
+
+document.addEventListener("keydown", e => {
+ const kStr = e.key === " " ? "space" : e.key.toLowerCase();
+
+ if (waitingForBindAction) {
+  e.preventDefault(); keybinds[waitingForBindAction] = kStr; updateHUDLabels();
+  const btn = document.querySelector(`.bind-btn[data-action="${waitingForBindAction}"]`);
+  if (btn) { btn.innerText = kStr === "space" ? "Space" : kStr.toUpperCase(); btn.classList.remove("waiting"); }
+  waitingForBindAction = null; return;
+ }
+
+ if (kStr === "p") { toggleSettingsWindow(); return; }
+ if (gameState.isSettingsOpen) return;
+ keys[kStr] = true;
+
+ if (kStr === keybinds.pickaxe) setSlot("pickaxe");
+ if (kStr === "1") setSlot("ar");
+ if (kStr === "2") setSlot("shotgun");
+ if (kStr === "3") setSlot("sniper");
+ if (kStr === "4") setSlot("medkit");
+ if (kStr === "5") setSlot("shield");
+
+ if (kStr === keybinds.b_wall) setBuildMode("wall");
+ if (kStr === keybinds.b_floor) setBuildMode("floor");
+ if (kStr === keybinds.b_cone) setBuildMode("cone");
+ if (kStr === keybinds.b_stair) setBuildMode("stair");
+});
+
+document.addEventListener("keyup", e => { keys[e.key === " " ? "space" : e.key.toLowerCase()] = false; });
+
+// --- SETTINGS MAPPING ENGINE ---
+function toggleSettingsWindow() {
+ gameState.isSettingsOpen = !gameState.isSettingsOpen;
+ const m = document.getElementById("settings-menu");
+ if (gameState.isSettingsOpen) {
+  m.style.display = "block"; document.exitPointerLock();
+  Object.keys(keys).forEach(k => keys[k] = false); stopHealing();
+  gameState.aiming = false; updateScopeVisibility();
+ } else {
+  m.style.display = "none";
+  document.querySelectorAll(".bind-btn").forEach(b => b.classList.remove("waiting"));
+  waitingForBindAction = null; document.body.requestPointerLock();
+ }
+}
+
+document.querySelectorAll(".bind-btn").forEach(b => {
+ b.addEventListener("click", (e) => {
+  document.querySelectorAll(".bind-btn").forEach(btn => btn.classList.remove("waiting"));
+  waitingForBindAction = e.target.getAttribute("data-action"); e.target.classList.add("waiting"); e.target.innerText = "...";
+ });
+});
+
+function updateHUDLabels() {
+ document.querySelectorAll(".key-lbl").forEach(lbl => {
+  const act = lbl.getAttribute("data-action"); lbl.innerText = keybinds[act] === "space" ? "Space" : keybinds[act].toUpperCase();
+ });
+ document.getElementById("hotbar-key-pickaxe").innerText = keybinds.pickaxe.toUpperCase();
+}
+
+function setSlot(slotId) {
+ if (isHealing) stopHealing();
+ gameState.currentSlot = slotId; gameState.activeBuildMode = null; gameState.aiming = false;
+ document.getElementById("mode-display").innerText = `Mode: Weapon (${slotId.toUpperCase()})`;
+
+ document.querySelectorAll('.inventory-slot').forEach(s => s.classList.remove('active'));
+ document.getElementById(`slot-${slotId}`).classList.add('active');
+
+ Object.keys(player.models).forEach(k => player.models[k].visible = (k === slotId));
+ updateScopeVisibility();
+}
+
+function setBuildMode(type) {
+ if (isHealing) stopHealing();
+ gameState.activeBuildMode = type; gameState.aiming = false;
+ document.getElementById("mode-display").innerText = `Mode: Build (${type.toUpperCase()})`;
+ 
+ document.querySelectorAll('.inventory-slot').forEach(s => s.classList.remove('active'));
+ Object.keys(player.models).forEach(k => player.models[k].visible = false);
+
+ if (type === "wall") previewMesh.geometry = geoWall;
+ if (type === "floor") previewMesh.geometry = geoFloor;
+ if (type === "cone") previewMesh.geometry = geoCone;
+ if (type === "stair") previewMesh.geometry = geoFloor; 
+ previewMesh.visible = true;
+ updateScopeVisibility();
+}
+
+/* --- MANAGE SCOPE RETICLE SYSTEM --- */
+function updateScopeVisibility() {
+ const sniperScopeEl = document.getElementById("sniper-scope");
+ const arScopeEl = document.getElementById("ar-scope");
+ const defaultCrosshair = document.getElementById("crosshair-container");
+ const vMesh = player.getObjectByName("visuals");
+
+ // Hide everything initially
+ sniperScopeEl.style.display = "none";
+ arScopeEl.style.display = "none";
+ defaultCrosshair.style.display = "flex";
+ if (vMesh) vMesh.visible = true;
+
+ if (gameState.aiming && !gameState.activeBuildMode) {
+  if (gameState.currentSlot === "sniper") {
+   sniperScopeEl.style.display = "flex";
+   defaultCrosshair.style.display = "none";
+   if (vMesh) vMesh.visible = false; // Hide body completely during sniper scope view
+  } else if (gameState.currentSlot === "ar") {
+   arScopeEl.style.display = "flex";
+   defaultCrosshair.style.display = "none";
+  }
+ }
+}
+
+// --- CALC GRID COORDINATES ---
+function getGridTransformation() {
+ const distanceOffset = 4.5;
+ const aheadPos = new THREE.Vector3(0,0,-distanceOffset).applyQuaternion(player.quaternion).add(player.position);
+ const snapX = Math.round(aheadPos.x / GRID_SIZE) * GRID_SIZE;
+ const snapZ = Math.round(aheadPos.z / GRID_SIZE) * GRID_SIZE;
+ const snapRotY = Math.round(player.rotation.y / (Math.PI/2)) * (Math.PI/2);
+ 
+ let terrainUnderAnchor = getTerrainHeight(snapX, snapZ);
+ let snapY = terrainUnderAnchor + GRID_SIZE / 2;
+ if (gameState.activeBuildMode === "floor") snapY = terrainUnderAnchor + 0.05;
+ if (gameState.activeBuildMode === "cone") snapY = terrainUnderAnchor + (GRID_SIZE * 0.6) / 2;
+ 
+ for(let struct of placedStructures) {
+  if (Math.abs(struct.position.x - snapX) < 1 && Math.abs(struct.position.z - snapZ) < 1) {
+   if (gameState.activeBuildMode === "floor" && Math.abs(struct.position.y - snapY) < 0.5) snapY += GRID_SIZE;
+   if (gameState.activeBuildMode === "wall" && Math.abs(struct.position.y - snap
